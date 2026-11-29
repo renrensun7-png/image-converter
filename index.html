@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="免费图片格式转换器：PNG / JPG / WebP / AVIF 互转，支持批量、压缩、调整尺寸。全部在浏览器本地完成，不上传任何图片。">
+<title>图片格式转换器 · 免费本地转换</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --text:#1c2333; --muted:#6b7280;
+    --line:#e3e8f0; --primary:#2563eb; --primary-dark:#1d4ed8;
+    --green:#16a34a; --green-bg:#e8f7ee; --amber:#b45309; --amber-bg:#fef3c7;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:24px 16px 64px}
+  header{text-align:center;margin:8px 0 20px}
+  header h1{font-size:30px;margin:0 0 6px;letter-spacing:.5px}
+  header p{margin:0;color:var(--muted);font-size:15px}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+  .badge{
+    font-size:13px;padding:4px 12px;border-radius:999px;
+    background:var(--green-bg);color:var(--green);font-weight:600;
+  }
+  .badge.blue{background:#e3edff;color:var(--primary)}
+  .badge.gray{background:#eef1f6;color:var(--muted)}
+
+  /* drop zone */
+  #dropzone{
+    border:2px dashed #b6c2d8;border-radius:var(--radius);
+    background:var(--card);padding:38px 20px;text-align:center;
+    cursor:pointer;transition:border-color .15s,background .15s;
+  }
+  #dropzone:hover,#dropzone.drag{border-color:var(--primary);background:#f0f5ff}
+  #dropzone .big{font-size:40px;line-height:1;margin-bottom:10px}
+  #dropzone p{margin:4px 0;color:var(--muted);font-size:14px}
+  #dropzone .cta{
+    display:inline-block;margin-top:12px;padding:10px 22px;border-radius:999px;
+    background:var(--primary);color:#fff;font-weight:600;font-size:15px;border:0;cursor:pointer;
+  }
+  #dropzone .cta:hover{background:var(--primary-dark)}
+  #fileInput{display:none}
+
+  /* toolbar */
+  .toolbar{
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:12px 14px;margin-top:16px;
+  }
+  .toolbar label{font-size:13px;color:var(--muted);white-space:nowrap}
+  .toolbar select,.toolbar input[type=number]{
+    font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--line);
+    border-radius:8px;background:#fff;color:var(--text);
+  }
+  .toolbar .spacer{flex:1}
+  .btn{
+    font:inherit;font-size:14px;font-weight:600;padding:9px 16px;border-radius:9px;
+    border:1px solid var(--line);background:#fff;color:var(--text);cursor:pointer;
+  }
+  .btn:hover{background:#f3f5f9}
+  .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  .btn.primary:hover{background:var(--primary-dark)}
+  .btn.primary:disabled{background:#93b4f5;border-color:#93b4f5;cursor:not-allowed}
+  .btn.danger{color:#b91c1c}
+  .hint{font-size:13px;color:var(--muted);margin:10px 2px 0}
+  .hint.warn{color:var(--amber)}
+
+  /* file cards */
+  #fileList{display:grid;grid-template-columns:1fr;gap:14px;margin-top:16px}
+  @media(min-width:720px){#fileList{grid-template-columns:1fr 1fr}}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px;display:flex;flex-direction:column;gap:10px;
+  }
+  .card .top{display:flex;gap:12px;align-items:flex-start}
+  .thumb{
+    width:84px;height:84px;object-fit:contain;background:#f1f4f9;border:1px solid var(--line);
+    border-radius:10px;flex:none;
+  }
+  .meta{min-width:0;flex:1}
+  .meta .name{font-weight:600;font-size:14px;word-break:break-all}
+  .meta .dims{font-size:13px;color:var(--muted);margin-top:2px}
+  .meta .sizes{font-size:13px;margin-top:6px}
+  .meta .sizes .saved{color:var(--green);font-weight:600}
+  .meta .sizes .bigger{color:#b91c1c}
+  .remove{
+    border:0;background:none;color:#9ca3af;font-size:20px;line-height:1;cursor:pointer;
+    padding:2px 6px;border-radius:6px;flex:none;
+  }
+  .remove:hover{color:#b91c1c;background:#fef2f2}
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ctl{display:flex;flex-direction:column;gap:4px}
+  .ctl.full{grid-column:1 / -1}
+  .ctl label{font-size:12px;color:var(--muted)}
+  .ctl select,.ctl input[type=number]{
+    font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--line);
+    border-radius:8px;background:#fff;width:100%;
+  }
+  .ctl input[type=color]{
+    width:100%;height:36px;padding:2px;border:1px solid var(--line);
+    border-radius:8px;background:#fff;cursor:pointer;
+  }
+  .ctl input[type=range]{width:100%;accent-color:var(--primary)}
+  .ctl .val{font-size:12px;color:var(--muted)}
+  .ctl .row{display:flex;align-items:center;gap:6px}
+  .ctl .row input[type=checkbox]{accent-color:var(--primary);width:16px;height:16px}
+  .card .actions{display:flex;gap:8px;align-items:center}
+  .card .status{font-size:13px;color:var(--muted)}
+  .card .status.done{color:var(--green);font-weight:600}
+  .card .status.err{color:#b91c1c}
+  .card .dl{margin-left:auto}
+  .empty{
+    text-align:center;color:var(--muted);font-size:14px;
+    border:1px dashed var(--line);border-radius:var(--radius);
+    padding:28px 16px;margin-top:16px;background:var(--card);
+  }
+  footer{margin-top:28px;text-align:center;color:var(--muted);font-size:13px}
+  footer a{color:var(--primary);text-decoration:none}
+  @media(max-width:480px){
+    header h1{font-size:24px}
+    .controls{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🖼️ 图片格式转换器</h1>
+    <p>Image Format Converter — PNG / JPG / WebP / AVIF 互转 · 批量 · 压缩 · 改尺寸</p>
+    <div class="badges">
+      <span class="badge">🔒 100% 本地转换，不上传</span>
+      <span class="badge blue">💰 完全免费，无水印</span>
+      <span class="badge gray">📱 支持手机 &amp; 电脑</span>
+    </div>
+  </header>
+
+  <div id="dropzone" role="button" tabindex="0" aria-label="选择图片或拖放图片到这里">
+    <div class="big">📥</div>
+    <p><strong>把图片拖到这里</strong>，或点击下方按钮选择</p>
+    <p>支持 PNG、JPG、WebP、AVIF、GIF、BMP，可多选批量转换</p>
+    <button class="cta" type="button" id="pickBtn">选择图片</button>
+    <input type="file" id="fileInput" accept="image/*,.png,.jpg,.jpeg,.webp,.avif,.gif,.bmp" multiple>
+  </div>
+
+  <div class="toolbar">
+    <label for="globalFormat">默认输出格式</label>
+    <select id="globalFormat">
+      <option value="webp" selected>WebP（推荐，体积小）</option>
+      <option value="png">PNG（无损，带透明）</option>
+      <option value="jpeg">JPEG / JPG（通用）</option>
+      <option value="avif" id="globalAvifOpt">AVIF（体积最小）</option>
+    </select>
+    <label for="globalQuality">默认画质</label>
+    <select id="globalQuality">
+      <option value="0.95">95%（高清）</option>
+      <option value="0.9" selected>90%</option>
+      <option value="0.8">80%（均衡）</option>
+      <option value="0.7">70%（更小）</option>
+      <option value="0.5">50%（最小）</option>
+    </select>
+    <span class="spacer"></span>
+    <button class="btn primary" type="button" id="convertAllBtn" disabled>⚡ 全部转换</button>
+    <button class="btn" type="button" id="downloadAllBtn" disabled>⬇️ 全部下载</button>
+    <button class="btn danger" type="button" id="clearBtn" disabled>🗑 清空</button>
+  </div>
+  <p class="hint" id="avifNote" hidden>⚠️ 当前浏览器不支持输出 AVIF，已隐藏该选项。Chrome / Edge 较新版本支持 AVIF 输出。</p>
+  <p class="hint">🔒 隐私说明：所有转换都在你的浏览器里完成，图片不会上传到任何服务器，关闭页面即清除。</p>
+
+  <div id="fileList"></div>
+  <div class="empty" id="emptyState">还没有添加图片 — 拖放或点击上方按钮开始吧 👆</div>
+
+  <footer>
+    <p>支持的浏览器：Chrome、Edge、Firefox、Safari 最新版 · GIF 仅转换第一帧 · AVIF 输出支持因浏览器而异</p>
+    <p>开源免费 · MIT License</p>
+  </footer>
+</div>
+
+<script>
+'use strict';
+
+/* ---------- helpers ---------- */
+const $ = (s) => document.querySelector(s);
+const fmtSize = (bytes) => {
+  if (bytes == null || isNaN(bytes)) return '—';
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+};
+const baseName = (name) => name.replace(/\.[^.]+$/, '');
+const extFor = (format) => (format === 'jpeg' ? 'jpg' : format);
+const mimeFor = (format) => 'image/' + format;
+
+/* ---------- state ---------- */
+let items = [];
+let nextId = 1;
+const outputSupport = { png: true, jpeg: true, webp: false, avif: false };
+
+/* ---------- output-format support detection ---------- */
+function testEncode(mime) {
+  return new Promise((resolve) => {
+    try {
+      const c = document.createElement('canvas');
+      c.width = 1; c.height = 1;
+      c.toBlob((b) => resolve(!!b && b.type === mime), mime);
+    } catch (e) { resolve(false); }
+  });
+}
+async function detectSupport() {
+  outputSupport.webp = await testEncode('image/webp');
+  outputSupport.avif = await testEncode('image/avif');
+  const avifNote = $('#avifNote');
+  if (!outputSupport.avif) {
+    avifNote.hidden = false;
+    const opt = $('#globalAvifOpt');
+    if (opt) opt.remove();
+    document.querySelectorAll('select.fmt').forEach((sel) => {
+      const o = sel.querySelector('option[value="avif"]');
+      if (o) o.remove();
+    });
+  }
+  if (!outputSupport.webp) {
+    document.querySelectorAll('select.fmt').forEach((sel) => {
+      const o = sel.querySelector('option[value="webp"]');
+      if (o) o.disabled = true;
+    });
+  }
+}
+
+/* ---------- image loading ---------- */
+async function loadImage(file) {
+  // Prefer createImageBitmap: honours EXIF orientation, fast, no layout.
+  if (window.createImageBitmap) {
+    try {
+      const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      return { bitmap: bmp, width: bmp.width, height: bmp.height };
+    } catch (e) { /* fall through to <img> */ }
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = () => reject(new Error('无法解码图片'));
+      img.src = url;
+    });
+    return { bitmap: img, width: img.naturalWidth, height: img.naturalHeight };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/* ---------- conversion ---------- */
+async function convertItem(item) {
+  const statusEl = item.el.querySelector('.status');
+  const dlBtn = item.el.querySelector('.dl');
+  try {
+    statusEl.textContent = '转换中…';
+    statusEl.className = 'status';
+    dlBtn.disabled = true;
+    const w = Math.max(1, Math.round(item.width) || item.origW);
+    const h = Math.max(1, Math.round(item.height) || item.origH);
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    // JPEG has no alpha channel: paint the chosen background first.
+    if (item.format === 'jpeg') {
+      ctx.fillStyle = item.bg;
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.drawImage(item.bitmap, 0, 0, w, h);
+    const quality = item.format === 'png' ? undefined : item.quality;
+    const blob = await new Promise((resolve) => {
+      canvas.toBlob((b) => resolve(b), mimeFor(item.format), quality);
+    });
+    if (!blob) throw new Error('该浏览器不支持输出 ' + item.format.toUpperCase());
+    if (item.outUrl) URL.revokeObjectURL(item.outUrl);
+    item.outBlob = blob;
+    item.outUrl = URL.createObjectURL(blob);
+    item.outSize = blob.size;
+    item.outName = baseName(item.name) + '.' + extFor(item.format);
+    item.done = true;
+    dlBtn.disabled = false;
+    const sizeEl = item.el.querySelector('.sizes');
+    const diff = item.size - item.outSize;
+    const pct = item.size > 0 ? Math.round((diff / item.size) * 100) : 0;
+    const cls = diff >= 0 ? 'saved' : 'bigger';
+    const sign = diff >= 0 ? '↓ 节省 ' : '↑ 增大 ';
+    sizeEl.innerHTML = '';
+    sizeEl.appendChild(document.createTextNode(
+      '原图 ' + fmtSize(item.size) + '  →  转换后 ' + fmtSize(item.outSize) + '  '
+    ));
+    const span = document.createElement('span');
+    span.className = cls;
+    span.textContent = '(' + sign + Math.abs(pct) + '%)';
+    sizeEl.appendChild(span);
+    statusEl.textContent = '✅ 已转换 · ' + w + ' × ' + h + ' px';
+    statusEl.className = 'status done';
+  } catch (err) {
+    item.done = false;
+    statusEl.textContent = '❌ ' + (err && err.message ? err.message : '转换失败');
+    statusEl.className = 'status err';
+  }
+  updateToolbar();
+}
+
+/* ---------- per-file card ---------- */
+function buildCard(item) {
+  const card = document.createElement('div');
+  card.className = 'card';
+
+  const top = document.createElement('div');
+  top.className = 'top';
+  const thumb = document.createElement('img');
+  thumb.className = 'thumb';
+  thumb.src = item.thumbUrl;
+  thumb.alt = item.name;
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  const nameEl = document.createElement('div');
+  nameEl.className = 'name';
+  nameEl.textContent = item.name;
+  const dimsEl = document.createElement('div');
+  dimsEl.className = 'dims';
+  dimsEl.textContent = item.origW + ' × ' + item.origH + ' px';
+  const sizesEl = document.createElement('div');
+  sizesEl.className = 'sizes';
+  sizesEl.textContent = '原图 ' + fmtSize(item.size);
+  meta.appendChild(nameEl);
+  meta.appendChild(dimsEl);
+  meta.appendChild(sizesEl);
+  const removeBtn = document.createElement('button');
+  removeBtn.className = 'remove';
+  removeBtn.type = 'button';
+  removeBtn.title = '移除';
+  removeBtn.textContent = '×';
+  removeBtn.addEventListener('click', () => removeItem(item.id));
+  top.appendChild(thumb);
+  top.appendChild(meta);
+  top.appendChild(removeBtn);
+
+  const controls = document.createElement('div');
+  controls.className = 'controls';
+
+  // output format
+  const fmtCtl = document.createElement('div');
+  fmtCtl.className = 'ctl';
+  fmtCtl.innerHTML = '<label>输出格式</label>';
+  const fmtSel = document.createElement('select');
+  fmtSel.className = 'fmt';
+  [['webp', 'WebP（推荐）'], ['png', 'PNG（无损）'], ['jpeg', 'JPEG / JPG'], ['avif', 'AVIF']]
+    .forEach(([v, label]) => {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = label;
+      if (v === item.format) o.selected = true;
+      if (v === 'avif' && !outputSupport.avif) return;
+      if (v === 'webp' && !outputSupport.webp) o.disabled = true;
+      fmtSel.appendChild(o);
+    });
+  fmtSel.addEventListener('change', () => {
+    item.format = fmtSel.value;
+    qualityCtl.style.display = item.format === 'png' ? 'none' : '';
+    bgCtl.style.display = item.format === 'jpeg' ? '' : 'none';
+    scheduleConvert(item);
+  });
+  fmtCtl.appendChild(fmtSel);
+
+  // quality
+  const qualityCtl = document.createElement('div');
+  qualityCtl.className = 'ctl';
+  qualityCtl.innerHTML = '<label>画质（JPEG / WebP / AVIF）</label>';
+  const qRow = document.createElement('div');
+  qRow.className = 'row';
+  const qRange = document.createElement('input');
+  qRange.type = 'range';
+  qRange.min = '0.1'; qRange.max = '1'; qRange.step = '0.05';
+  qRange.value = String(item.quality);
+  const qVal = document.createElement('span');
+  qVal.className = 'val';
+  qVal.textContent = Math.round(item.quality * 100) + '%';
+  qRange.addEventListener('input', () => {
+    item.quality = parseFloat(qRange.value);
+    qVal.textContent = Math.round(item.quality * 100) + '%';
+    scheduleConvert(item);
+  });
+  qRow.appendChild(qRange);
+  qRow.appendChild(qVal);
+  qualityCtl.appendChild(qRow);
+  if (item.format === 'png') qualityCtl.style.display = 'none';
+
+  // width / height
+  const sizeCtl = document.createElement('div');
+  sizeCtl.className = 'ctl';
+  sizeCtl.innerHTML = '<label>尺寸（像素，留空 = 原尺寸）</label>';
+  const whRow = document.createElement('div');
+  whRow.className = 'row';
+  const wInput = document.createElement('input');
+  wInput.type = 'number'; wInput.min = '1'; wInput.placeholder = String(item.origW);
+  wInput.value = String(item.width); wInput.title = '宽';
+  const xSpan = document.createElement('span');
+  xSpan.textContent = '×';
+  const hInput = document.createElement('input');
+  hInput.type = 'number'; hInput.min = '1'; hInput.placeholder = String(item.origH);
+  hInput.value = String(item.height); hInput.title = '高';
+  wInput.addEventListener('input', () => {
+    const w = parseInt(wInput.value, 10);
+    if (!isNaN(w) && w > 0) {
+      item.width = w;
+      if (item.keepAspect) {
+        item.height = Math.max(1, Math.round((w * item.origH) / item.origW));
+        hInput.value = String(item.height);
+      }
+    } else { item.width = item.origW; }
+    syncScale(item);
+    scheduleConvert(item);
+  });
+  hInput.addEventListener('input', () => {
+    const h = parseInt(hInput.value, 10);
+    if (!isNaN(h) && h > 0) {
+      item.height = h;
+      if (item.keepAspect) {
+        item.width = Math.max(1, Math.round((h * item.origW) / item.origH));
+        wInput.value = String(item.width);
+      }
+    } else { item.height = item.origH; }
+    syncScale(item);
+    scheduleConvert(item);
+  });
+  whRow.appendChild(wInput);
+  whRow.appendChild(xSpan);
+  whRow.appendChild(hInput);
+  sizeCtl.appendChild(whRow);
+
+  // scale + keep aspect
+  const scaleCtl = document.createElement('div');
+  scaleCtl.className = 'ctl';
+  scaleCtl.innerHTML = '<label>按比例缩放</label>';
+  const sRow = document.createElement('div');
+  sRow.className = 'row';
+  const sInput = document.createElement('input');
+  sInput.type = 'number'; sInput.min = '1'; sInput.max = '500';
+  sInput.value = String(item.scale); sInput.title = '百分比';
+  const pctSpan = document.createElement('span');
+  pctSpan.textContent = '%';
+  const keepLabel = document.createElement('label');
+  keepLabel.className = 'row';
+  keepLabel.style.marginLeft = '8px';
+  const keepBox = document.createElement('input');
+  keepBox.type = 'checkbox';
+  keepBox.checked = item.keepAspect;
+  keepLabel.appendChild(keepBox);
+  keepLabel.appendChild(document.createTextNode('保持比例'));
+  keepBox.addEventListener('change', () => { item.keepAspect = keepBox.checked; });
+  sInput.addEventListener('input', () => {
+    const s = parseFloat(sInput.value);
+    if (!isNaN(s) && s > 0) {
+      item.scale = s;
+      item.width = Math.max(1, Math.round((item.origW * s) / 100));
+      item.height = Math.max(1, Math.round((item.origH * s) / 100));
+      wInput.value = String(item.width);
+      hInput.value = String(item.height);
+      scheduleConvert(item);
+    }
+  });
+  sRow.appendChild(sInput);
+  sRow.appendChild(pctSpan);
+  sRow.appendChild(keepLabel);
+  scaleCtl.appendChild(sRow);
+
+  // background colour (JPEG)
+  const bgCtl = document.createElement('div');
+  bgCtl.className = 'ctl';
+  bgCtl.innerHTML = '<label>背景色（转 JPEG 时填充透明区域）</label>';
+  const bgInput = document.createElement('input');
+  bgInput.type = 'color';
+  bgInput.value = item.bg;
+  bgInput.addEventListener('input', () => {
+    item.bg = bgInput.value;
+    if (item.format === 'jpeg') scheduleConvert(item);
+  });
+  bgCtl.appendChild(bgInput);
+  if (item.format !== 'jpeg') bgCtl.style.display = 'none';
+
+  controls.appendChild(fmtCtl);
+  controls.appendChild(qualityCtl);
+  controls.appendChild(sizeCtl);
+  controls.appendChild(scaleCtl);
+  controls.appendChild(bgCtl);
+
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  const statusEl = document.createElement('span');
+  statusEl.className = 'status';
+  statusEl.textContent = '等待转换…';
+  const dlBtn = document.createElement('button');
+  dlBtn.className = 'btn dl';
+  dlBtn.type = 'button';
+  dlBtn.textContent = '⬇️ 下载';
+  dlBtn.disabled = true;
+  dlBtn.addEventListener('click', () => downloadItem(item));
+  actions.appendChild(statusEl);
+  actions.appendChild(dlBtn);
+
+  card.appendChild(top);
+  card.appendChild(controls);
+  card.appendChild(actions);
+  item.el = card;
+  item._wInput = wInput;
+  item._hInput = hInput;
+  item._sInput = sInput;
+  return card;
+}
+
+function syncScale(item) {
+  if (!item._sInput) return;
+  item.scale = Math.round((item.width / item.origW) * 100);
+  item._sInput.value = String(item.scale);
+}
+
+function scheduleConvert(item) {
+  // Per-item debounce: changing one file's controls must not cancel
+  // another file's pending conversion.
+  clearTimeout(item._timer);
+  item._timer = setTimeout(() => convertItem(item), 250);
+}
+
+/* ---------- file intake ---------- */
+async function addFiles(fileList) {
+  const files = Array.from(fileList || []);
+  let skipped = 0;
+  for (const file of files) {
+    if (!file.type || !file.type.startsWith('image/')) { skipped++; continue; }
+    try {
+      const { bitmap, width, height } = await loadImage(file);
+      const item = {
+        id: nextId++,
+        file,
+        name: file.name,
+        size: file.size,
+        origW: width,
+        origH: height,
+        bitmap,
+        thumbUrl: URL.createObjectURL(file),
+        format: $('#globalFormat').value,
+        quality: parseFloat($('#globalQuality').value),
+        width,
+        height,
+        scale: 100,
+        keepAspect: true,
+        bg: '#ffffff',
+        outBlob: null,
+        outUrl: null,
+        outSize: null,
+        outName: null,
+        done: false,
+        el: null,
+      };
+      // If the global format is not supported by this browser, fall back.
+      if (item.format === 'avif' && !outputSupport.avif) item.format = 'webp';
+      if (item.format === 'webp' && !outputSupport.webp) item.format = 'png';
+      items.push(item);
+      $('#fileList').appendChild(buildCard(item));
+      convertItem(item);
+    } catch (e) {
+      skipped++;
+    }
+  }
+  if (skipped > 0) {
+    alert('已跳过 ' + skipped + ' 个无法识别的图片文件。');
+  }
+  updateToolbar();
+}
+
+function removeItem(id) {
+  const idx = items.findIndex((it) => it.id === id);
+  if (idx < 0) return;
+  const item = items[idx];
+  if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
+  if (item.outUrl) URL.revokeObjectURL(item.outUrl);
+  if (item.bitmap && item.bitmap.close) item.bitmap.close();
+  item.el.remove();
+  items.splice(idx, 1);
+  updateToolbar();
+}
+
+function clearAll() {
+  items.slice().forEach((it) => removeItem(it.id));
+}
+
+/* ---------- downloads ---------- */
+function downloadItem(item) {
+  if (!item.outBlob || !item.outUrl) return;
+  const a = document.createElement('a');
+  a.href = item.outUrl;
+  a.download = item.outName || (baseName(item.name) + '.' + extFor(item.format));
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function downloadAll() {
+  const ready = items.filter((it) => it.done && it.outBlob);
+  if (ready.length === 0) return;
+  // Browsers may block rapid multi-downloads; stagger them and warn once.
+  ready.forEach((it, i) => {
+    setTimeout(() => downloadItem(it), i * 400);
+  });
+  alert('正在依次下载 ' + ready.length + ' 个文件。如果浏览器拦截了多次下载，请在地址栏允许本站“自动下载多个文件”。');
+}
+
+async function convertAll() {
+  for (const it of items) {
+    await convertItem(it);
+  }
+}
+
+/* ---------- toolbar state ---------- */
+function updateToolbar() {
+  const hasFiles = items.length > 0;
+  const anyDone = items.some((it) => it.done);
+  $('#convertAllBtn').disabled = !hasFiles;
+  $('#downloadAllBtn').disabled = !anyDone;
+  $('#clearBtn').disabled = !hasFiles;
+  $('#emptyState').style.display = hasFiles ? 'none' : '';
+}
+
+/* ---------- global settings ---------- */
+$('#globalFormat').addEventListener('change', (e) => {
+  const fmt = e.target.value;
+  items.forEach((it) => {
+    it.format = fmt;
+    const sel = it.el.querySelector('select.fmt');
+    if (sel) sel.value = fmt;
+    const qCtl = it.el.querySelectorAll('.ctl')[1];
+    const bgCtl = it.el.querySelectorAll('.ctl')[4];
+    if (qCtl) qCtl.style.display = fmt === 'png' ? 'none' : '';
+    if (bgCtl) bgCtl.style.display = fmt === 'jpeg' ? '' : 'none';
+    convertItem(it);
+  });
+});
+$('#globalQuality').addEventListener('change', (e) => {
+  const q = parseFloat(e.target.value);
+  items.forEach((it) => {
+    it.quality = q;
+    const range = it.el.querySelector('input[type=range]');
+    const val = it.el.querySelector('.val');
+    if (range) range.value = String(q);
+    if (val) val.textContent = Math.round(q * 100) + '%';
+    if (it.format !== 'png') convertItem(it);
+  });
+});
+
+/* ---------- wiring ---------- */
+const dropzone = $('#dropzone');
+const fileInput = $('#fileInput');
+$('#pickBtn').addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+dropzone.addEventListener('click', (e) => {
+  if (e.target === dropzone || e.target.closest('p') || e.target.classList.contains('big')) {
+    fileInput.click();
+  }
+});
+dropzone.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+});
+fileInput.addEventListener('change', () => {
+  addFiles(fileInput.files);
+  fileInput.value = '';
+});
+['dragenter', 'dragover'].forEach((ev) => {
+  dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add('drag'); });
+});
+['dragleave', 'drop'].forEach((ev) => {
+  dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.remove('drag'); });
+});
+dropzone.addEventListener('drop', (e) => {
+  addFiles(e.dataTransfer.files);
+});
+$('#convertAllBtn').addEventListener('click', convertAll);
+$('#downloadAllBtn').addEventListener('click', downloadAll);
+$('#clearBtn').addEventListener('click', clearAll);
+
+// Detect encoders on load; AVIF/WebP options adjust themselves.
+detectSupport();
+updateToolbar();
+</script>
+</body>
+</html>
