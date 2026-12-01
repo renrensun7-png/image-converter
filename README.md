@@ -3,6 +3,8 @@
 > 免费、开源的图片格式转换工具，**全部在浏览器本地完成，不上传任何图片**。
 > Free & open source — converts images entirely in your browser. No uploads, no server, no watermark.
 
+**👉 在线试用：https://renrensun7-png.github.io/image-converter/** — 打开就能用，不用下载、不用注册。
+
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![No dependencies](https://img.shields.io/badge/dependencies-zero-blue)
 ![Privacy](https://img.shields.io/badge/privacy-100%25%20local-brightgreen)
@@ -20,14 +22,16 @@
 
 ## 🚀 使用方法 How to Use
 
-1. 打开 `index.html`（双击即可，或部署到 GitHub Pages 后访问链接）。
+1. 在线用：直接打开 https://renrensun7-png.github.io/image-converter/ ；本地用：双击 `index.html` 即可。
 2. 把图片拖到页面上，或点击「选择图片」（支持多选）。
 3. 每张图可单独设置：输出格式、画质、尺寸、背景色；改动后自动重新转换。
 4. 点单张「下载」或「全部下载」保存转换后的图片。
 
 > 💡 浏览器弹出“允许多次下载”提示时，点「允许」，「全部下载」才能一次下完。
 
-## 🌐 发布到 GitHub Pages（免费托管）
+## 🌐 自己部署到 GitHub Pages（可选）
+
+在线版已经部署好了（见上方链接）。想自己搭一份，再按下面来：
 
 1. 在 GitHub 新建一个公开仓库（例如 `image-converter`），把 `index.html` 传上去。
 2. 打开仓库 **Settings → Pages**。
